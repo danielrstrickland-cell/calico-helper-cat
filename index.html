@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Calico helper cat</title>
 <meta name="claude:search" content="An interactive 3D mockup of a calico cat that acts as a talking helper, planned for a mixed reality headset. Drag to spin the cat, zoom in, make it stand, walk, sit or nap, tap it to pet it, and try sample questions with sample replies. In a headset browser it opens in the room or in a loft. A chubby, furry white cat with black and orange patches on a round rug in a loft with tall windows, brick and a sofa. Also a virtual pet or VR assistant character preview.">
+<script>if(location.protocol==="http:"&&/github\.io$/.test(location.hostname))location.protocol="https:"</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&display=swap">
 <style>
@@ -384,7 +385,8 @@ const night=new T.Color(0x2a1f1a),room=new T.Group(),rig=new T.Group();S.backgro
   if(ar){room.visible=false;catcher.visible=true;S.background=null;R.setClearColor(0,0)}
   await R.xr.setSession(ss);try{ss.renderState.baseLayer.fixedFoveation=.6}catch(e){}
   if(!real)setTimeout(()=>xr&&say('Hi! Point at the floor and pinch or pull the trigger. I will walk there.'),1500)}catch(e){console.error(e);$('note').textContent=real&&RC.vid?'The camera is ready. Press the button one more time.':real?'The camera could not start: '+e.message:'The headset view could not start: '+e.message}}
- (async()=>{for(const[m,l]of[['immersive-ar','Put her in my room'],['immersive-vr','Visit her loft in VR']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}if(ok){$('xr').hidden=false;btn('xr',l,()=>enter(m));if(m==='immersive-ar'&&navigator.mediaDevices&&window.OffscreenCanvas)btn('xr','Read the real cat\'s mind',()=>enter(m,true))}}})();
+ const QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent),whyNot=()=>window.top!==window?'This is a preview, so headset mode is off. Open the github.io link in the Quest Browser app.':!isSecureContext?'Headset mode needs the https:// link.':QUEST&&!navigator.xr?'This window cannot open headset mode. Copy the link into the Quest Browser app.':QUEST?'The headset said no to this mode. Press a button anyway, or restart the Browser app.':!navigator.xr?'On a Quest, open this page in the Browser app to see the headset buttons.':'';
+ (async()=>{let any=false;for(const[m,l]of[['immersive-ar','Put her in my room'],['immersive-vr','Visit her loft in VR']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}any=any||ok;if(ok||(QUEST&&navigator.xr&&window.top===window)){$('xr').hidden=false;btn('xr',l,()=>enter(m));if(m==='immersive-ar'&&navigator.mediaDevices&&window.OffscreenCanvas)btn('xr','Read the real cat\'s mind',()=>enter(m,true))}}if(!any){const t=whyNot();if(t)$('note').textContent=t}})();
 
  const size=()=>{if(R.xr.isPresenting)return;const r=$('stage').getBoundingClientRect();R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.fov=cam.aspect<.9?42:32;cam.updateProjectionMatrix()};size();const ro=new ResizeObserver(size);ro.observe($('stage'));
  const draw=dt=>{step(dt);

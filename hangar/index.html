@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Life-size kit hangar</title>
 <meta name="claude:search" content="A 3D hangar that shows scanned model kits at life size. Add a 3D scan (GLB, OBJ, STL or PLY), set its real height, turn it upright, and look at it from the floor, the chest or head level. In a headset browser it opens as a walkable VR hangar or stands the kit in the room at shelf size, person size or life size. Comes with an original orange construction mech. Also a mecha viewer, model kit showcase or giant robot scale viewer.">
+<script>if(location.protocol==="http:"&&/github\.io$/.test(location.hostname))location.protocol="https:"</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -208,7 +209,8 @@ function init(){
   ss.addEventListener('end',()=>{xr=null;menu.visible=lift.visible=catcher.visible=false;room.visible=true;S.background=haze;S.fog=fog;kits.forEach(q=>q.root.visible=true);rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1);cam.scale.setScalar(1);cam.position.copy(keep.p);cam.quaternion.copy(keep.q);cam.near=.1;cam.far=400;fitCanvas();pick(cur,true)});
   xr=ss;fly=null;deck=0;size=ar?1:2;wait=4;cam.near=.05;cam.far=300;S.traverse(o=>o.frustumCulled=false);if(ar){room.visible=false;catcher.visible=true;S.background=null;S.fog=null;R.setClearColor(0,0);S.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}
   buildMenu();menu.visible=false;await R.xr.setSession(ss);try{ss.renderState.baseLayer.fixedFoveation=.5}catch(e){}}catch(e){console.error(e);note('The headset view could not start: '+e.message)}}
- (async()=>{for(const[m,l]of[['immersive-vr','Walk the hangar'],['immersive-ar','Stand it in my room']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}if(ok){$('xr').hidden=false;chip('xr',l,()=>enter(m),{className:'hot'})}}})();
+ const QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent),whyNot=()=>window.top!==window?'This is a preview, so headset mode is off. Open the github.io link in the Quest Browser app.':!isSecureContext?'Headset mode needs the https:// link.':QUEST&&!navigator.xr?'This window cannot open headset mode. Copy the link into the Quest Browser app.':QUEST?'The headset said no to this mode. Press a button anyway, or restart the Browser app.':!navigator.xr?'On a Quest, open this page in the Browser app to see the headset buttons.':'';
+ (async()=>{let any=false;for(const[m,l]of[['immersive-vr','Walk the hangar'],['immersive-ar','Stand it in my room']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}any=any||ok;if(ok||(QUEST&&navigator.xr&&window.top===window)){$('xr').hidden=false;chip('xr',l,()=>enter(m),{className:'hot'})}}if(!any){const t=whyNot();if(t)note(t)}})();
 
  const fitCanvas=()=>{if(R.xr.isPresenting)return;const r=$('stage').getBoundingClientRect();R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.fov=cam.aspect<.9?58:46;cam.updateProjectionMatrix()};fitCanvas();const ro=new ResizeObserver(fitCanvas);ro.observe($('stage'));
  park('Rigger 01',rigger(),{fixed:true,height:17.8});pick(0,true);
