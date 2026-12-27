@@ -1,1 +1,23 @@
-# calico-helper-cat
+# Calico helper cat
+
+A 3D calico cat for Meta Quest 3. Open the site in the Quest's Browser and pick a mode:
+
+- **Put her in my room**: she sits on your real floor. Point at the floor and pull the trigger (or pinch) and she walks there. Reach out to pet her.
+- **Read the real cat's mind**: finds the real cat through the headset cameras and floats a thought bubble over her. Allow the camera when asked.
+- **Visit her loft in VR**: the same cat in a loft.
+
+On a phone or computer it is a 3D viewer. Drag to spin, pinch to zoom, tap to pet.
+
+Replies are samples for now. Camera frames are processed on the headset and are not sent anywhere.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The cat, the loft, the headset modes |
+| `tracker.js` | Finds a cat in a camera frame, off the main thread |
+| `yolox_nano.onnx` | The detection model |
+
+## Credits
+
+[three.js](https://threejs.org) r128 (MIT), [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.20.1 (MIT), [YOLOX-Nano](https://github.com/Megvii-BaseDetection/YOLOX) (Apache-2.0).
