@@ -10,12 +10,22 @@ On a phone or computer it is a 3D viewer. Drag to spin, pinch to zoom, tap to pe
 
 Replies are samples for now. Camera frames are processed on the headset and are not sent anywhere.
 
+## Life-size kit hangar
+
+`hangar/` shows scanned model kits at full size. Add a GLB, OBJ, STL or PLY scan, set its real height, then:
+
+- **Walk the hangar**: point at the floor and pull the trigger to move. The menu lifts you to chest or head level. Squeeze the grip to bring the menu back.
+- **Stand it in my room**: shelf size, your height, or life size.
+
+Added kits are saved in that browser only and are not uploaded. `Rigger 01` is an original design.
+
 ## Files
 
 | File | What it does |
 | --- | --- |
 | `index.html` | The cat, the loft, the headset modes |
 | `tracker.js` | Finds a cat in a camera frame, off the main thread |
+| `hangar/index.html` | The hangar and the kit viewer |
 | `yolox_nano.onnx` | The detection model |
 
 ## Credits
