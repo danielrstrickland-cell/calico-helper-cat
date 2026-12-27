@@ -257,7 +257,8 @@ const night=new T.Color(0x2a1f1a),room=new T.Group(),rig=new T.Group();S.backgro
  const PO={stand:{y:1.97,hp:0,sp:0,cp:0,np:0,hd:0,fz:2.05,fp:0,bz:-.05,bp:0,ts:-26,tc:22,ty:0,lid:.1},
   sit:{y:.86,hp:-52,sp:-43,cp:-30,np:-18,hd:4,fz:1.42,fp:0,bz:.62,bp:-66,ts:12,tc:-2,ty:24,lid:.14},
   nap:{y:.98,hp:-3,sp:-2,cp:3,np:34,hd:16,fz:2.55,fp:0,bz:.5,bp:-72,ts:14,tc:-3,ty:27,lid:1}};
- PO.walk={...PO.stand,y:1.9,np:4,hd:2};
+ PO.walk={...PO.stand,y:1.76,sp:2,cp:5,np:16,hd:-3,ts:40,tc:9};
+ const HOME=bones.map(b=>b.position.clone());let turn=0,yaw0=0;for(const n of['fuL','fuR','huL','huR'])bones[ix[n]].rotation.order='ZXY';
  let xr=null,goal=null;const home=V(0,0,0);
  let pose='stand',P={...PO.stand},w=0,ph=0,pet=0,talk=0,yaw=0,pitch=0,blink=0,nb=2,t=0,jaw=0;
  const abs=(n,a)=>{const i=ix[n],p=B[i][1];AB[i]=a;bones[i].rotation.x=a-(p<0?0:AB[p])},AB=[];
@@ -271,28 +272,42 @@ const night=new T.Color(0x2a1f1a),room=new T.Group(),rig=new T.Group();S.backgro
   const ky=v.y-l1*Math.cos(r1),kz=v.z+l1*Math.sin(r1),q=Math.hypot(dy,dz),hy=v.y+dy/q*d,hz=v.z+dz/q*d,r2=Math.atan2(hz-kz,ky-hy);
   const rest=(p,q)=>Math.atan2(q[2]-p[2],p[1]-q[1]);
   abs(U+side,rest(a,b)-r1);abs(L+side,rest(b,c)-r2);abs(F+side,fp)}
+ const PAWS={};
+ const DUTY=.65,REACH=.68; // share of each step spent on the ground, and how far a paw reaches ahead or behind
  function step(dt){t+=dt;const K=1-Math.exp(-dt*4.5),X=PO[pose];for(const k in P)P[k]=lerp(P[k],X[k],K);
   w=lerp(w,pose==='walk'?1:0,K);let sp=2.3;
-  if(goal){const dx=goal.x-cat.position.x,dz=goal.z-cat.position.z;let a=Math.atan2(dx,dz)-cat.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));sp=4.4*Math.max(.2,Math.cos(a));
-   cat.rotation.y+=clamp(a,-2.6*dt,2.6*dt);cat.position.x+=Math.sin(cat.rotation.y)*sp*w*dt;cat.position.z+=Math.cos(cat.rotation.y)*sp*w*dt;home.copy(cat.position);if(Math.hypot(dx,dz)<.7)set('sit')}
-  ph+=dt*sp/2*(w>.02);
-  if(goal);else if(w>.02&&pose==='walk'){cat.rotation.y-=sp*w*dt/2.7;cat.position.x+=Math.sin(cat.rotation.y)*sp*w*dt;cat.position.z+=Math.cos(cat.rotation.y)*sp*w*dt;v.copy(cat.position).sub(home);const r=v.length();if(r>3)cat.position.copy(home).addScaledVector(v,lerp(1,3/r,.05))}
-  else cat.position.lerp(home,K*.3);
-  const br=still?0:Math.sin(t*2)*.012,hipB=w*.035*Math.sin(ph*4*Math.PI);
-  bones[0].position.y=P.y+hipB+br*.5;abs('hips',P.hp*D);bones[0].rotation.z=w*.075*Math.sin(ph*2*Math.PI);
-  abs('spine',P.sp*D-br);abs('chest',P.cp*D);bones[ix.chest].scale.setScalar(1+br*.7);bones[ix.spine].rotation.y=w*.05*Math.sin(ph*2*Math.PI);
+  if(goal){const dx=goal.x-cat.position.x,dz=goal.z-cat.position.z;let a=Math.atan2(dx,dz)-cat.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));sp=3.3*Math.max(.2,Math.cos(a));
+   cat.rotation.y+=clamp(a,-1.9*dt,1.9*dt);cat.position.x+=Math.sin(cat.rotation.y)*sp*w*dt;cat.position.z+=Math.cos(cat.rotation.y)*sp*w*dt;home.copy(cat.position);if(Math.hypot(dx,dz)<.7)set('sit')}
+  ph+=dt*sp*DUTY/(2*REACH)*(w>.02); // step rate follows ground speed, so planted paws do not slide
+  if(goal);else if(w>.02&&pose==='walk'){ // stroll a circle around home by steering, never by dragging her across the floor
+   v.copy(cat.position).sub(home);const far=v.length(),OR=4.2,want=Math.atan2(-v.z,v.x)-clamp((far-OR)*.35,-.9,.9);let a=want-cat.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));
+   cat.rotation.y+=clamp(-sp/OR*clamp(far/OR,0,1)+a*1.2,-.95,.95)*w*dt;cat.position.x+=Math.sin(cat.rotation.y)*sp*w*dt;cat.position.z+=Math.cos(cat.rotation.y)*sp*w*dt}
+  const br=still?0:Math.sin(t*2)*.012,hipB=w*.018*Math.sin(ph*4*Math.PI),gs=Math.sin(ph*2*Math.PI),gc=Math.cos(ph*2*Math.PI);
+  turn=lerp(turn,clamp((cat.rotation.y-yaw0)/Math.max(dt,.001),-1.5,1.5)*w,K*.7);yaw0=cat.rotation.y;
+  bones[0].position.y=P.y+hipB+br*.5;abs('hips',P.hp*D);bones[0].rotation.z=w*.05*gc;bones[0].rotation.y=w*.085*gs-turn*.06;
+  abs('spine',P.sp*D-br);abs('chest',P.cp*D);bones[ix.chest].scale.setScalar(1+br*.7);bones[ix.spine].rotation.y=-w*.1*gs+turn*.1;bones[ix.spine].rotation.z=-w*.035*gc;bones[ix.chest].rotation.y=-w*.05*gs+turn*.1;bones[ix.chest].rotation.z=-w*.03*gc;
   /* look at the viewer */
   cam.getWorldPosition(v);cat.worldToLocal(v);let ay=Math.atan2(v.x,v.z-1.8),ap=Math.atan2(v.y-2.8,Math.hypot(v.x,v.z-1.8));const see=pose==='nap'||w>.5?0:Math.abs(ay)>2.2?0:1;
   if(xr&&w<.3&&pose!=='nap'&&Math.abs(ay)>.5)cat.rotation.y+=ay*Math.min(1,dt*1.3);
   yaw=lerp(yaw,clamp(ay,-1.05,1.05)*see,K*.6);pitch=lerp(pitch,clamp(ap,-.3,.45)*see,K*.6);
-  abs('neck',P.np*D-pitch*.35+w*.03*Math.sin(ph*4*Math.PI));bones[ix.neck].rotation.y=yaw*.42;abs('head',P.hd*D-pitch*.65-pet*.12);head.rotation.y=yaw*.55;head.rotation.z=pet*.2*Math.sin(t*2.2)+(talk?Math.sin(t*1.7)*.06:0);
+  abs('neck',P.np*D-pitch*.35);bones[ix.neck].rotation.y=yaw*.42+w*.04*gs+turn*.12; // the head stays level and steady while the body movesabs('head',P.hd*D-pitch*.65-pet*.12);head.rotation.y=yaw*.55;head.rotation.z=pet*.2*Math.sin(t*2.2)+(talk?Math.sin(t*1.7)*.06:0);
   gaze.value.set(clamp((ay-yaw)*.5,-.35,.35),clamp((ap-pitch)*.4,-.2,.25),1);
-  for(let i=0;i<6;i++){const o=bones[ix['t'+i]],s=still?0:Math.sin(t*1.5-i*.6);abs('t'+i,(P.ts*(i<1?1:.0)+(i<1?0:AB[ix['t'+(i-1)]]/D+P.tc*(i>1?1:.4)))*D);o.rotation.y=P.ty*D*(i?1:.6)+s*(pose==='nap'?.03:.12)}
-  /* paws */
+  for(let i=0;i<6;i++){const o=bones[ix['t'+i]],s=still?0:Math.sin(t*1.5-i*.6);abs('t'+i,(P.ts*(i<1?1:.0)+(i<1?0:AB[ix['t'+(i-1)]]/D+P.tc*(i>1?1:.4)))*D);o.rotation.y=P.ty*D*(i?1:.6)+s*(pose==='nap'?.03:lerp(.12,.05,w))+w*.07*Math.sin(ph*2*Math.PI-i*.55)}
+  /* paws: hind left, front left, hind right, front right, a quarter step apart */
+  const gait=q=>{q=((q%1)+1)%1;if(q<DUTY){const u=q/DUTY;return{down:1,u,y:0,z:lerp(REACH,-REACH,u),p:.55*smooth(.68,1,u)-.1*(1-smooth(0,.12,u)),load:Math.sin(Math.min(1,u*1.05)*Math.PI)}}
+   const u=(q-DUTY)/(1-DUTY);return{down:0,u,y:Math.pow(Math.sin(Math.pow(u,.8)*Math.PI),1.2),z:lerp(-REACH,REACH,smooth(0,1,u)),p:u<.35?lerp(.55,1.15,smooth(0,.35,u)):lerp(1.15,-.1,smooth(.35,.95,u)),load:0}};
+  const legs=[['L',1,0],['R',-1,.5]].map(([s,m,o])=>({s,m,h:gait(ph-o),f:gait(ph-o-.25)}));
+  for(const{s,m,f,h}of legs){const a=ix['fu'+s],b=ix['hu'+s];bones[a].position.y=HOME[a].y+w*(f.load*.1-.03);bones[b].position.y=HOME[b].y+w*h.load*.03; // shoulder blades rise over the planted leg
+  }
   cat.updateMatrixWorld(true);const hz=B[0][2][2],G=.12;
-  const paw=(o,z)=>{const q=((ph+o)%1+1)%1,A=.62;return q<.6?[0,lerp(A,-A,q/.6)*w]:[Math.sin((q-.6)/.4*Math.PI)*.32*w,lerp(-A,A,smooth(0,1,(q-.6)/.4))*w]};
-  for(const[s,o]of[['L',0],['R',.5]]){let q=paw(o+.25);ik(s,'fu','fl','fp',G+q[0],hz+P.fz+q[1],P.fp*D+q[0]*1.6,-1);
-   q=paw(o);ik(s,'hu','hl','hf',.14+q[0],hz+P.bz+.05+q[1],P.bp*D+q[0]*1.3,1)}
+  // a planted paw is pinned to its spot on the floor until it lifts; a lifted paw swings to the next spot
+  for(const{s,m,f,h}of legs)for(const[U,Lw,F,g,z0,x1,lift,base,rest,pk,bend]of[['fu','fl','fp',f,hz+P.fz+.12*w,.13,.3,G,P.fp*D,1,-1],['hu','hl','hf',h,hz+P.bz+.05+.06*w,.14,.2,.14,P.bp*D,.8,1]]){
+   const key=U+s,st=PAWS[key]||(PAWS[key]={pin:null,x:0,z:0,rx:0,rz:0,lean:0}),x0=B[ix[F+s]][3][0],nx=lerp(x0,m*x1,w)+turn*.3*z0*w,nz=z0+g.z*w;let tx=nx,tz=nz;
+   if(w>.05&&g.down){if(!st.pin)st.pin=cat.localToWorld(V(nx,0,nz));v.copy(st.pin);cat.worldToLocal(v);st.rx=clamp(v.x-nx,-.7,.7);st.rz=clamp(v.z-nz,-.6,.6);tx=nx+st.rx*w;tz=nz+st.rz*w}
+   else{st.pin=null;const k=w>.05?1-smooth(0,.7,g.u):0;tx=nx+st.rx*k*w;tz=nz+st.rz*k*w}
+   const ub=bones[ix[U+s]],fb=bones[ix[F+s]],e=B[ix[F+s]],toe=V(0,0,0);let az=tz;
+   for(let n=0;n<3;n++){ub.rotation.z=st.lean;fb.rotation.z=-st.lean*.8;ub.updateMatrixWorld(true);ik(s,U,Lw,F,base+g.y*lift*w,az,rest+g.p*pk*w,bend);ub.updateMatrixWorld(true);
+    toe.set(e[3][0]-e[2][0],e[3][1]-e[2][1],e[3][2]-e[2][2]);fb.localToWorld(toe);cat.worldToLocal(toe);st.lean=clamp(st.lean+(tx-toe.x)/1.6,-.6,.6);if(n<2)az+=clamp(tz-toe.z,-.2,.2)}}
   /* face */
   nb-=dt;if(nb<0){blink=1;nb=2+Math.random()*4}blink=Math.max(0,blink-dt*5);pet=Math.max(0,pet-dt*.35);
   const li=clamp(Math.max(P.lid,Math.sin(blink*Math.PI),Math.min(1,pet*2)*.85),0,1);lids.forEach(l=>l.rotation.x=lerp(-52,68,li)*D);
@@ -377,7 +392,7 @@ const night=new T.Color(0x2a1f1a),room=new T.Group(),rig=new T.Group();S.backgro
    const x=$('say').hidden?'':$('say').textContent;if(x!==shown){shown=x;bub.visible=!!x;if(x)bub.fill(bub.wrap(x,46),'#ffffff','#241d1a',46)}}
   else oc.update();
   R.render(S,cam)};
- window.__cat={RC,think,set,draw,step,cam,oc,P,PO,say,cat,setYaw:a=>cat.rotation.y=a,stop:()=>R.setAnimationLoop(null)};
+ window.__cat={PAWS,bones,ix,B,RC,think,set,draw,step,cam,oc,P,PO,say,cat,setYaw:a=>cat.rotation.y=a,stop:()=>R.setAnimationLoop(null)};
  let last=performance.now(),slow=0;$('load').remove();
  R.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,now-last)/1000);slow=lerp(slow,Math.min(200,now-last),.05);last=now;
   if(R.xr.isPresenting){if(slow>19&&coats[2].visible){coats.forEach((o,i)=>o.visible=i%4===0);slow=11}}
