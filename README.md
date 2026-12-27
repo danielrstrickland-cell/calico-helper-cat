@@ -4,7 +4,7 @@ A 3D calico cat for Meta Quest 3. Open the site in the Quest's Browser and pick 
 
 - **Put her in my room**: she sits on your real floor. Point at the floor and pull the trigger (or pinch) and she walks there. Reach out to pet her.
 - **Read the real cat's mind**: finds the real cat through the headset cameras and floats a thought bubble over her. Allow the camera when asked.
-- **Visit her loft in VR**: the same cat in a loft.
+- **Step into her workshop**: the same cat in an inventor's garage. Point at the workbench or the couch and she jumps up.
 
 On a phone or computer it is a 3D viewer. Drag to spin, pinch to zoom, tap to pet.
 
@@ -23,7 +23,7 @@ Added kits are saved in that browser only and are not uploaded. `Rigger 01` is a
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The cat, the loft, the headset modes |
+| `index.html` | The cat, the workshop, the headset modes |
 | `tracker.js` | Finds a cat in a camera frame, off the main thread |
 | `hangar/index.html` | The hangar and the kit viewer |
 | `yolox_nano.onnx` | The detection model |
