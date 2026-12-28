@@ -58,3 +58,11 @@ Added kits are saved in that browser only and are not uploaded. `Rigger 01` is a
 ## Credits
 
 [three.js](https://threejs.org) r128 (MIT), [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.20.1 (MIT), [Piper](https://github.com/rhasspy/piper) voice trained on LibriTTS-R (CC BY 4.0), [phonemizer.js](https://github.com/xenova/phonemizer.js) with eSpeak NG, [Moonshine Tiny](https://github.com/moonshine-ai/moonshine) (MIT), [Butterchurn](https://github.com/jberg/butterchurn) and its MilkDrop presets (MIT, presets by their named authors), [YOLOX-Nano](https://github.com/Megvii-BaseDetection/YOLOX) (Apache-2.0).
+
+## The visualizer's listening lounge
+
+`visualizer/lounge.js` builds the couch, coffee table, record wall and sound system around the listener, lit by the picture itself. On by default in "Surround me"; in "Put it in my room" the menu can add just the speakers; on the page, tap **Lounge** and drag to look around.
+
+- A fast meter (separate from the one the picture uses) finds each kick. The woofers punch out, the cabinets shudder, a ring of light rolls across the floor, the cushions bounce and the drinks hop.
+- Amp tubes follow the mids, tweeters the highs, the needles and platter move with the music.
+- **Controllers thump** makes the Touch controllers buzz on each kick. **Quality: Light** turns off the floor reflections.
