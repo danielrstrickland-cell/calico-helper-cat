@@ -36,6 +36,8 @@ Added kits are saved in that browser only and are not uploaded. `Rigger 01` is a
 
 - **Surround me**: the visuals wrap around you.
 - **Put it in my room**: they float over your real room, everywhere or as one orb (**Fill room**).
+- **Carmela** dances to the beat, with six moves. She sits when the music stops.
+- **Quality**: Auto starts at 4K and steps down only if the headset falls behind. You can also lock 4K or pick Light.
 - Pull the trigger for the menu. **Soften flashes** is on by default. It reduces flashing but does not make this safe for people with photosensitive epilepsy.
 
 ## Files
@@ -48,7 +50,8 @@ Added kits are saved in that browser only and are not uploaded. `Rigger 01` is a
 | `ears/`, `phonemes.json` | Data for those models |
 | `brain/` | Small server that asks Claude |
 | `tracker.js` | Finds a cat in a camera frame, off the main thread |
-| `visualizer/` | The visualizer and its preset list |
+| `visualizer/` | The visualizer, its preset list, and dancing Carmela |
+| `tools/make-dancer.py` | Rebuilds the dancing Carmela after her model in `index.html` changes |
 | `hangar/index.html` | The hangar and the kit viewer |
 | `yolox_nano.onnx` | The detection model |
 
