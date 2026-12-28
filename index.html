@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Calico helper cat</title>
-<meta name="claude:search" content="An interactive 3D mockup of a calico cat that acts as a talking helper, planned for a mixed reality headset. Drag to spin the cat, zoom in, make it stand, walk, sit or nap, tap it to pet it, and try sample questions with sample replies. In a headset browser it opens in the room or in the workshop. A chubby, furry white cat with black and orange patches in a dark inventor's garage with holograms, a robot arm, a project car and honeycomb lights. Also a virtual pet or VR assistant character preview.">
+<title>Carmela the helper cat</title>
+<meta name="claude:search" content="An interactive 3D calico cat named Carmela who listens, answers out loud and helps out, on a phone, a computer or a mixed reality headset. Pick her voice: cat-like, woman, man, young or older. Drag to spin the cat, zoom in, make it stand, walk, sit or nap, tap it to pet it, and talk to it or tap a question. In a headset browser it opens in the room or in the workshop. A chubby, furry white cat with black and orange patches in a dark inventor's garage with holograms, a robot arm, a project car and honeycomb lights. Also a virtual pet or VR assistant character preview.">
 <script>if(location.protocol==="http:"&&/github\.io$/.test(location.hostname))location.protocol="https:"</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&display=swap">
@@ -26,7 +26,7 @@ h1{text-shadow:0 1px 8px #0009}h1 small{display:block;font-size:15px;font-weight
 #load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
 </style>
 <main id="stage"><canvas id="c" role="img" aria-label="3D calico cat you can spin around"></canvas>
-<h1>Calico helper cat<small>Drag to spin, tap her to pet, tap the floor, bench or couch to send her there</small></h1>
+<h1>Carmela<small>Drag to spin, tap her to pet, tap the floor, bench or couch to send her there</small></h1>
 <div id="say" role="status" hidden></div><div id="load">Growing the fur…</div></main>
 <style>
 #panel{background:var(--panel);color:var(--pt);padding:12px 16px 14px;display:grid;gap:10px}
@@ -35,16 +35,22 @@ h1{text-shadow:0 1px 8px #0009}h1 small{display:block;font-size:15px;font-weight
 @media(min-width:760px){.row{justify-content:center}}
 [aria-pressed=true]{background:var(--or);border-color:var(--or);color:#241d1a;font-weight:700}
 #xr[hidden]{display:none}#xr button{background:var(--or);border-color:var(--or);color:#241d1a;font-weight:700}
+.hot{background:var(--or);border-color:var(--or);color:#241d1a;font-weight:700}
+.row span{font-weight:700;align-self:center}
+#setup{font-size:15px;text-align:center}#setup summary{cursor:pointer;min-height:28px}#setup label{display:flex;flex-direction:column;text-align:left;font-size:14px}#setup input{font:inherit;font-size:16px;height:44px;width:min(240px,60vw);border:2px solid var(--line);border-radius:12px;background:none;color:inherit;padding:0 12px}#setup .row{align-items:end;padding-top:8px}
 .ask button{background:light-dark(#241d1a,#fbeedb);color:light-dark(#fff,#241d1a);border-color:transparent}
 #panel p{margin:0;font-size:14px;text-align:center}
 </style>
 <section id="panel" aria-label="Cat controls">
-<div class="row" id="xr" hidden></div><div class="row" id="poses"></div><div class="row ask" id="asks"></div>
+<div class="row" id="xr" hidden></div><div class="row" id="poses"><button id="talk" class="hot">Talk to Carmela</button></div><div class="row ask" id="asks"></div>
+<div class="row" id="voices" role="group" aria-label="Her voice"><span>Voice</span></div>
 <p><a href="hangar/" style="color:inherit;font-weight:700">Open the life-size kit hangar</a></p>
-<p id="note">Sample replies for now. The real AI and voice come next.</p>
+<p id="note" role="status">Tap Talk to Carmela, then just speak. Say bye when you are done.</p>
+<details id="setup"><summary>Brain setup</summary><div class="row"><label>Brain link<input id="burl" type="url" inputmode="url" autocomplete="off" placeholder="https://carmela-brain…workers.dev"></label><label>Passcode<input id="bcode" type="password" autocomplete="off"></label><button id="bsave">Save</button></div></details>
 </section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="carmela.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),T=window.THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -368,7 +374,8 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   cam.getWorldPosition(v);cat.worldToLocal(v);let ay=Math.atan2(v.x,v.z-1.8),ap=Math.atan2(v.y-2.8,Math.hypot(v.x,v.z-1.8));const see=pose==='nap'||w>.5?0:Math.abs(ay)>2.2?0:1;
   if((xr||perched)&&!hop&&w<.3&&pose!=='nap'&&Math.abs(ay)>.5)cat.rotation.y+=ay*Math.min(1,dt*1.3);
   yaw=lerp(yaw,clamp(ay,-1.05,1.05)*see,K*.6);pitch=lerp(pitch,clamp(ap,-.3,.45)*see,K*.6);
-  abs('neck',P.np*D-pitch*.35);bones[ix.neck].rotation.y=yaw*.42+w*.04*gs+turn*.12; // the head stays level and steady while the body movesabs('head',P.hd*D-pitch*.65-pet*.12);head.rotation.y=yaw*.55;head.rotation.z=pet*.2*Math.sin(t*2.2)+(talk?Math.sin(t*1.7)*.06:0);
+  abs('neck',P.np*D-pitch*.35);bones[ix.neck].rotation.y=yaw*.42+w*.04*gs+turn*.12; 
+  /* the head stays level and steady while the body moves */ abs('head',P.hd*D-pitch*.65-pet*.12);head.rotation.y=yaw*.55;head.rotation.z=pet*.2*Math.sin(t*2.2)+(talk?Math.sin(t*1.7)*.06:0);
   gaze.value.set(clamp((ay-yaw)*.5,-.35,.35),clamp((ap-pitch)*.4,-.2,.25),1);
   for(let i=0;i<6;i++){const o=bones[ix['t'+i]],s=still?0:Math.sin(t*1.5-i*.6);abs('t'+i,(P.ts*(i<1?1:.0)+(i<1?0:AB[ix['t'+(i-1)]]/D+P.tc*(i>1?1:.4)))*D);o.rotation.y=P.ty*D*(i?1:.6)+s*(pose==='nap'?.03:lerp(.12,.05,w))+w*.07*Math.sin(ph*2*Math.PI-i*.55)}
   /* paws: hind left, front left, hind right, front right, a quarter step apart */
@@ -391,7 +398,7 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   nb-=dt;if(nb<0){blink=1;nb=2+Math.random()*4}blink=Math.max(0,blink-dt*5);pet=Math.max(0,pet-dt*.35);
   const li=clamp(Math.max(P.lid,Math.sin(blink*Math.PI),Math.min(1,pet*2)*.85),0,1);lids.forEach(l=>l.rotation.x=lerp(-52,68,li)*D);
   eyeM.uniforms.dil.value=lerp(eyeM.uniforms.dil.value,talk?.36:.26,K);
-  jaw=lerp(jaw,talk?.5+.5*Math.sin(t*17)*Math.sin(t*5.3+1):0,1-Math.exp(-dt*22));bones[ix.jaw].rotation.x=Math.max(0,jaw)*.42;mouth.scale.y=.1+Math.max(0,jaw)*.62;mouth.position.y=2.73-hp[1]-Math.max(0,jaw)*.03;
+  jaw=lerp(jaw,sound?voice.level():talk?.5+.5*Math.sin(t*17)*Math.sin(t*5.3+1):0,1-Math.exp(-dt*22));bones[ix.jaw].rotation.x=Math.max(0,jaw)*.42;mouth.scale.y=.1+Math.max(0,jaw)*.62;mouth.position.y=2.73-hp[1]-Math.max(0,jaw)*.03;
   if(!xr){v.set(cat.position.x,(P.y>1.3?2.7:P.y>.67?2.5:2)+cat.position.y,cat.position.z).sub(oc.target).multiplyScalar(K*.6);oc.target.add(v);cam.position.add(v)}}
 
  /* ---------- moving parts of the workshop ---------- */
@@ -424,18 +431,33 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   return L})();
 
  /* controls */
- let tm;const say=x=>{clearInterval(tm);const b=$('say');b.hidden=false;b.textContent='';let i=0;talk=1;tm=setInterval(()=>{i+=2;b.textContent=x.slice(0,i);if(i>=x.length){clearInterval(tm);talk=0;tm=setTimeout(()=>b.hidden=true,6000)}},45)};
+ const voice=window.Carmela||{NAMES:[],on:{},act:{},state:'idle',preview:true,ready:{},level:()=>0,purring(){},chirp(){},place(){},speak:async()=>{},load(){},talk(){},stop(){}};
+ let tm,sound=false;const say=(x,quiet)=>{clearInterval(tm);clearTimeout(tm);const b=$('say');b.hidden=false;b.textContent='';let i=0;talk=1;tm=setInterval(()=>{i+=3;b.textContent=x.slice(0,i);if(i>=x.length){clearInterval(tm);if(!sound)talk=0;tm=setTimeout(function hide(){if(sound)tm=setTimeout(hide,900);else b.hidden=true},4500+x.length*35)}},45);if(!quiet)voice.speak(x)};
+ const show=x=>{clearInterval(tm);clearTimeout(tm);const b=$('say');b.hidden=!x;b.textContent=x||''},note=x=>$('note').textContent=x;
  const set=(p,trip)=>{if(hop){hop.after=p;return}if(perched&&p==='walk'&&!trip)return leap(perched.out(cat.position),'walk');if(!trip){route=[];seatAt=null}if(p==='walk'&&!trip&&indoors()){home.copy(cat.position);clear(home,6.6)}pose=p;goal=null;document.querySelectorAll('#poses button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p))};
  const btn=(row,txt,fn,o={})=>{const b=document.createElement('button');b.textContent=txt;Object.assign(b.dataset,o);b.onclick=fn;$(row).append(b);return b};
  for(const[p,l]of[['stand','Stand'],['walk','Walk'],['sit','Sit'],['nap','Nap']])btn('poses',l,()=>set(p),{p});
  for(const[q,a]of[['How long do I boil eggs?','About 7 minutes for a jammy yolk, 10 to 12 for hard boiled. Then straight into ice water.'],['What is 18% of 64?','11.52. On a $64 bill, that makes the total $75.52.'],['Tell me a cat fact','Cats sleep most of the day. I consider it research.'],['What can you do?','Ask me questions, how-tos, math, recipes or game tips. Head scratches are optional but noted.']])
-  btn('asks',q,()=>{if(pose==='nap'||pose==='walk')set('sit');say(a)});
+  btn('asks',q,()=>{voice.stop();if(pose==='nap'||pose==='walk')set('sit');say(a)});
  set('sit');Object.assign(P,PO.sit);
  let dn;const ray=new T.Raycaster();R.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
  R.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8)return;const r=R.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
   if(['head','chest','spine','hips'].some(k=>ray.ray.distanceToPoint(bones[ix[k]].getWorldPosition(V(0,0,0)))<.85)){pet=1;if(!talk){clearTimeout(tm);$('say').hidden=false;$('say').textContent='Purrrrr…';tm=setTimeout(()=>$('say').hidden=true,2500)}}else sendRay(ray.ray)});
 
  /* ---------- headset: the camera rig is scaled so 10 scene units are 1 real metre ---------- */
+
+ /* ---------- conversation: carmela.js listens and answers, this shows it and moves her ---------- */
+ const LABEL={idle:'Talk to Carmela',listening:'Listening. Tap to stop',thinking:'Thinking. Tap to stop',speaking:'Talking. Tap to stop'},KEYLABEL={idle:'Talk',listening:'Listening',thinking:'Thinking',speaking:'Stop'};let talkKey=null;
+ voice.on.state=x=>{$('talk').textContent=LABEL[x];$('talk').setAttribute('aria-pressed',x!=='idle');if(talkKey)talkKey.fill([KEYLABEL[x]],x==='idle'?'#e8822e':'#62dcff','#241d1a',KEYLABEL[x].length>6?44:58);if(x==='listening'){if(pose==='nap'||pose==='walk'&&!goal)set('sit');show('I am listening.')}if(x==='thinking')show('Hmm…');if(x==='idle'&&!sound&&/listening|Hmm/.test($('say').textContent))show('')};
+ voice.on.speak=x=>{sound=x;talk=x?1:0};voice.on.say=(x,q)=>say(x,q);voice.on.note=note;voice.on.you=x=>note('You said: '+x);
+ const got={};voice.on.load=(what,p,n)=>{got[what]=[p,n];const l={voice:'her voice',ears:'her hearing'};note('Getting '+Object.keys(got).map(k=>l[k]+' '+(got[k][0]?Math.min(99,Math.round(got[k][0]*100))+'%':Math.round(got[k][1]/1e6)+' MB')).join(', ')+'. This happens once.')};
+ voice.on.ready=x=>{delete got[x];if(!Object.keys(got).length)note('She is ready. Just talk to her.')};
+ Object.assign(voice.act,{sit:()=>{if(!perched||pose!=='sit')set('sit')},nap:()=>setTimeout(()=>set('nap'),900),walk:()=>set('walk'),come:()=>{cam.updateMatrixWorld();const e=V(0,0,0).setFromMatrixPosition(cam.matrixWorld),d=cat.position.clone().sub(e).setY(0);d.setLength(Math.min(7,d.length()||1));goTo(e.setY(0).add(d))},couch:()=>indoors()?goTo(V(-33,0,1),PERCH[1]):set('sit'),bench:()=>indoors()?goTo(V(0,0,-16),PERCH[0]):set('sit')});
+ $('talk').onclick=()=>voice.talk();if(!voice.preview)$('talk').addEventListener('pointerenter',()=>{},{once:true});
+ const HELLO={cat:'Mrow. This is my real voice.',woman:'Hello. This is how I sound now.',man:'Hello. This is how I sound now.',youngwoman:'Hi! Do I sound younger?',youngman:'Hey! Do I sound younger?',oldwoman:'Hello, dear. Come sit with me.',oldman:'Well, hello there. Pull up a chair.'},voiceKeys=[];
+ const markVoice=()=>{document.querySelectorAll('#voices button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===voice.voice));voiceKeys.forEach(k=>k.fill([k.name],k.id_===voice.voice?'#e8822e':'#fff6e6','#241d1a',46))},pickVoice=v=>{voice.stop();voice.pick(v);say(HELLO[v])};
+ for(const[v,l]of voice.NAMES)btn('voices',l,()=>pickVoice(v),{v});voice.on.voice=markVoice;markVoice();
+ if(voice.preview){$('setup').hidden=true;note('This preview is silent. Her voice works at the github.io link.')}else{const b=voice.brain();$('burl').value=b.url;$('bcode').value=b.code;$('bsave').onclick=()=>{voice.setBrain($('burl').value,$('bcode').value);note('Saved on this device. Ask her anything.')}}
  const ctx=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')},font='"Baloo 2",system-ui,sans-serif';
  const card=(w,h,px)=>{const c=ctx(w*px,h*px),t=new T.CanvasTexture(c.canvas);t.encoding=T.sRGBEncoding;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));o.renderOrder=99;
   o.fill=(lines,bg,fg,fs)=>{const W=c.canvas.width,H=c.canvas.height,q=Math.min(H/2,40);c.clearRect(0,0,W,H);c.fillStyle=bg;c.beginPath();c.moveTo(q,0);c.arcTo(W,0,W,H,q);c.arcTo(W,H,0,H,q);c.arcTo(0,H,0,0,q);c.arcTo(0,0,W,0,q);c.fill();c.fillStyle=fg;c.font='600 '+fs+'px '+font;c.textAlign='center';c.textBaseline='middle';lines.forEach((l,i)=>c.fillText(l,W/2,H/2+(i-(lines.length-1)/2)*fs*1.2));t.needsUpdate=true};
@@ -445,7 +467,8 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   look(fr){try{const ref=R.xr.getReferenceSpace();if(!fr||!fr.detectedPlanes||!ref)return false;let best=null;for(const p of fr.detectedPlanes){if(p.semanticLabel!=='floor')continue;const q=fr.getPose(p.planeSpace,ref);if(q&&(best===null||Math.abs(q.transform.position.y)<Math.abs(best)))best=q.transform.position.y}
    if(best===null||Math.abs(best)>1.5||(this.scan!==null&&Math.abs(best-this.scan)<.01))return false;this.scan=best;return true}catch(e){return false}}};FLOOR.read();
  const ui=new T.Group(),bub=card(7.6,2.3,90),keys=[];ui.visible=false;S.add(ui);ui.renderOrder=99;bub.position.y=8.4;ui.add(bub);let ask=0,shown='';
- [['Sit',()=>set('sit')],['Walk',()=>set('walk')],['Nap',()=>set('nap')],['Talk',()=>{if(pose!=='sit')set('sit');const a=[...$('asks').children];a[ask++%a.length].click()}]].forEach(([l,fn],i)=>{const k=card(2.2,1,110);k.fill([l],l==='Talk'?'#e8822e':'#fff6e6','#241d1a',58);k.position.set((i-1.5)*2.4,5.3,0);k.fn=fn;keys.push(k);ui.add(k)});
+ [['Sit',()=>set('sit')],['Walk',()=>set('walk')],['Nap',()=>set('nap')],['Talk',()=>voice.talk()],['Voice',()=>voiceKeys.forEach(k=>k.visible=!k.visible)]].forEach(([l,fn],i)=>{const k=card(2.2,1,110);k.fill([l],l==='Talk'?'#e8822e':'#fff6e6','#241d1a',58);k.position.set((i-2)*2.4,5.3,0);k.fn=fn;if(l==='Talk')talkKey=k;keys.push(k);ui.add(k)});
+ voice.NAMES.forEach(([v,l],i)=>{const k=card(3.4,.86,110);k.name=l;k.id_=v;k.position.set(8.2,8.7-i*.98,0);k.visible=false;k.fn=()=>pickVoice(v);voiceKeys.push(k);keys.push(k);ui.add(k)});markVoice();
  const level=()=>{rig.position.y=-FLOOR.y*10};
  [['Raise her',.02],['Lower her',-.02]].forEach(([l,d],i)=>{const k=card(3.3,.85,110);k.fill([l],'#241d1a','#fff6e6',50);k.position.set((i-.5)*3.5,6.4,0);k.fn=()=>{FLOOR.nudge(d);level()};keys.push(k);ui.add(k)});
  const catcher=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.35}));catcher.rotation.x=-Math.PI/2;catcher.position.y=.01;catcher.receiveShadow=true;catcher.visible=false;S.add(catcher);
@@ -455,7 +478,7 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   c.add(line,new T.Mesh(new T.SphereGeometry(.012,12,8),new T.MeshBasicMaterial({color:0xe8822e})));rig.add(c,hand);
   c.addEventListener('connected',e=>c.src=e.data);
   c.addEventListener('select',()=>{if(RC.on)return;const o=V(0,0,0).setFromMatrixPosition(c.matrixWorld),d=V(0,0,-1).transformDirection(c.matrixWorld);ray.set(o,d);
-   const k=ray.intersectObjects(keys)[0];if(k)return k.object.fn();
+   const k=ray.intersectObjects(keys.filter(k=>k.visible))[0];if(k)return k.object.fn();
    if(spots.some(b=>ray.ray.distanceToPoint(b.getWorldPosition(V(0,0,0)))<.9))return purr();
    sendRay(ray.ray)});
   return{c,hand}});
@@ -491,25 +514,28 @@ PO.crouch={...PO.stand,y:1.3,hp:-4,np:6,hd:-4,ts:4,tc:4};PO.leap={...PO.stand,y:
   if(RC.wk&&RC.vid&&!RC.busy&&/^Look/.test(RC.msg)&&now-RC.last>.12&&RC.vid.readyState>1){RC.busy=true;RC.last=now;RC.head=cam.matrixWorld.clone();createImageBitmap(RC.vid).then(b=>RC.wk.postMessage({frame:b},[b])).catch(()=>RC.busy=false)}
   think.visible=has;const eye=V(0,0,0).setFromMatrixPosition(cam.matrixWorld);
   if(has){RC.at.lerp(RC.to,1-Math.exp(-dt*7));think.position.copy(RC.at);think.rotation.y=Math.atan2(eye.x-RC.at.x,eye.z-RC.at.z);think.scale.setScalar(clamp(RC.dist/16,.7,1.9));
-   if(now>RC.next){const L=LINES[RC.mood||(RC.speed>9?'move':now-RC.still>25?'rest':RC.dist<9?'near':'sit')];let i=Math.floor(Math.random()*L.length);if(L[i]===RC.line)i=(i+1)%L.length;RC.line=L[i];cloud.fill(cloud.wrap(L[i],50),'#ffffff','#241d1a',50);RC.next=now+7}}
+   if(now>RC.next){const L=LINES[RC.mood||(RC.speed>9?'move':now-RC.still>25?'rest':RC.dist<9?'near':'sit')];let i=Math.floor(Math.random()*L.length);if(L[i]===RC.line)i=(i+1)%L.length;RC.line=L[i];voice.speak(RC.line);cloud.fill(cloud.wrap(L[i],50),'#ffffff','#241d1a',50);RC.next=now+11}}
   tip.visible=!has;if(!has){if(tip.txt!==RC.msg){tip.txt=RC.msg;tip.fill([RC.msg],'#241d1a','#fff6e6',50)}const p=V(0,-3,-13).applyQuaternion(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(cam.matrixWorld))).add(eye);tip.position.lerp(p,1-Math.exp(-dt*5));tip.lookAt(eye)}}
- async function enter(mode,real){try{if(real){$('note').textContent='Allow the camera when it asks.';await finder()}const keep={p:cam.position.clone(),q:cam.quaternion.clone(),n:cam.near,f:cam.far},ss=await navigator.xr.requestSession(mode,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','plane-detection']});FLOOR.scan=null;
-  const ar=mode==='immersive-ar';ss.addEventListener('end',()=>{xr=null;stopFinder();goal=null;ui.visible=false;room.visible=cat.visible=true;S.background=night;rig.position.set(0,0,0);rig.rotation.y=0;rig.scale.setScalar(1);haloSize(1);cam.scale.setScalar(1);cam.position.copy(keep.p);cam.quaternion.copy(keep.q);cam.near=keep.n;cam.far=keep.f;calm();coats.forEach(o=>o.visible=true);slow=16;size()});
+ async function enter(mode,real){let asked=false;try{if(real){$('note').textContent='Allow the camera when it asks.';await finder()}else if(!voice.preview&&navigator.mediaDevices){let p='prompt';try{p=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}if(p==='prompt'){asked=true;note('Allow the microphone so she can hear you.');try{await voice.openMic()}catch(e){}}}voice.load('voice');if(!real)voice.load('ears');const keep={p:cam.position.clone(),q:cam.quaternion.clone(),n:cam.near,f:cam.far},ss=await navigator.xr.requestSession(mode,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking','plane-detection']});FLOOR.scan=null;
+  const ar=mode==='immersive-ar';ss.addEventListener('end',()=>{xr=null;stopFinder();voice.stop();voice.closeMic&&voice.closeMic();goal=null;ui.visible=false;room.visible=cat.visible=true;S.background=night;rig.position.set(0,0,0);rig.rotation.y=0;rig.scale.setScalar(1);haloSize(1);cam.scale.setScalar(1);cam.position.copy(keep.p);cam.quaternion.copy(keep.q);cam.near=keep.n;cam.far=keep.f;calm();coats.forEach(o=>o.visible=true);slow=16;size()});
   xr=ss;RC.on=!!real;wait=4;slow=11;rig.scale.setScalar(10);haloSize(.1);cam.near=.05;cam.far=100;cat.visible=false;set('sit');coats.forEach((o,i)=>o.visible=!(i&1));S.traverse(o=>o.frustumCulled=false);
   if(ar){room.visible=false;catcher.visible=true;S.background=null;R.setClearColor(0,0)}
   await R.xr.setSession(ss);try{ss.renderState.baseLayer.fixedFoveation=.6}catch(e){}
-  if(!real)setTimeout(()=>xr&&say('Hi! Point at the floor and pinch or pull the trigger. I will walk there.'),1500)}catch(e){console.error(e);$('note').textContent=real&&RC.vid?'The camera is ready. Press the button one more time.':real?'The camera could not start: '+e.message:'The headset view could not start: '+e.message}}
+  if(!real)setTimeout(()=>xr&&say('Hi, I am Carmela. Press Talk and ask me something, or point at the floor and I will walk there.'),1500)}catch(e){console.error(e);$('note').textContent=asked||real&&RC.vid?'All set. Press the button one more time.':real?'The camera could not start: '+e.message:'The headset view could not start: '+e.message}}
  const QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent),whyNot=()=>window.top!==window?'This is a preview, so headset mode is off. Open the github.io link in the Quest Browser app.':!isSecureContext?'Headset mode needs the https:// link.':QUEST&&!navigator.xr?'This window cannot open headset mode. Copy the link into the Quest Browser app.':QUEST?'The headset said no to this mode. Press a button anyway, or restart the Browser app.':!navigator.xr?'On a Quest, open this page in the Browser app to see the headset buttons.':'';
  (async()=>{let any=false;for(const[m,l]of[['immersive-ar','Put her in my room'],['immersive-vr','Step into her workshop']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}any=any||ok;if(ok||(QUEST&&navigator.xr&&window.top===window)){$('xr').hidden=false;btn('xr',l,()=>enter(m));if(m==='immersive-ar'&&navigator.mediaDevices&&window.OffscreenCanvas)btn('xr','Read the real cat\'s mind',()=>enter(m,true))}}if(!any){const t=whyNot();if(t)$('note').textContent=t}})();
 
  const size=()=>{if(R.xr.isPresenting)return;const r=$('stage').getBoundingClientRect();R.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.fov=cam.aspect<.9?42:32;cam.updateProjectionMatrix()};size();const ro=new ResizeObserver(size);ro.observe($('stage'));
  const RC1=new T.Color(1,.9,.76),RC2=new T.Color(.75,1.25,1.5);
- const draw=dt=>{step(dt);catcher.visible=room.visible||(!!xr&&!RC.on);if(room.visible)LAB.step(dt);const rc=room.visible?RC2:RC1;if(draw.rc!==rc){draw.rc=rc;coats.forEach(o=>o.material.uniforms.rimC.value.copy(rc))}
+ let heard=0;const EV=V(0,0,0),EF=V(0,0,0),EC=V(0,0,0);
+ function sounds(dt){voice.purring(pet>.05);if(hop&&hop.stage==='land'&&heard!==hop){heard=hop;if(Math.random()<.6)voice.chirp('mrrp')}
+  if(!xr)return voice.place(null);cam.getWorldPosition(EV);EF.set(0,0,-1).transformDirection(cam.matrixWorld);if(RC.on)EC.copy(RC.at);else head.getWorldPosition(EC);voice.place(EC.multiplyScalar(.1).toArray(),EV.multiplyScalar(.1).toArray(),EF.toArray())}
+ const draw=dt=>{step(dt);sounds(dt);catcher.visible=room.visible||(!!xr&&!RC.on);if(room.visible)LAB.step(dt);const rc=room.visible?RC2:RC1;if(draw.rc!==rc){draw.rc=rc;coats.forEach(o=>o.material.uniforms.rimC.value.copy(rc))}
   if(xr){if(wait&&R.xr.isPresenting&&!--wait)placeRig();if(RC.on)trackReal(dt);else touch();ui.position.copy(cat.position);cam.getWorldPosition(v);ui.rotation.y=Math.atan2(v.x-ui.position.x,v.z-ui.position.z);
    const x=$('say').hidden?'':$('say').textContent;if(x!==shown){shown=x;bub.visible=!!x;if(x)bub.fill(bub.wrap(x,46),'#ffffff','#241d1a',46)}}
   else oc.update();
   R.render(S,cam)};
- window.__cat={LAB,PERCH,goTo,plan,SOLID,home,get perched(){return perched},get hop(){return hop},get pose(){return pose},FLOOR,rig,keys,PAWS,bones,ix,B,RC,think,set,draw,step,cam,oc,P,PO,say,cat,setYaw:a=>cat.rotation.y=a,stop:()=>R.setAnimationLoop(null)};
+ window.__cat={voice,say,ui,voiceKeys,LAB,PERCH,goTo,plan,SOLID,home,get perched(){return perched},get hop(){return hop},get pose(){return pose},FLOOR,rig,keys,PAWS,bones,ix,B,RC,think,set,draw,step,cam,oc,P,PO,say,cat,setYaw:a=>cat.rotation.y=a,stop:()=>R.setAnimationLoop(null)};
  let last=performance.now(),slow=0;$('load').remove();
  R.setAnimationLoop((now,frame)=>{if(xr&&FLOOR.look(frame))level();const dt=Math.min(.05,Math.max(0,now-last)/1000);slow=lerp(slow,Math.min(200,now-last),.05);last=now;
   if(R.xr.isPresenting){if(slow>16&&room.visible&&room.mirror[0].visible){room.mirror.forEach(o=>o.visible=false);slow=11}else if(slow>19&&coats[2].visible){coats.forEach((o,i)=>o.visible=i%4===0);slow=11}}

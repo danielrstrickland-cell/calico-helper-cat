@@ -1,0 +1,12 @@
+{
+  "name": "carmela-brain",
+  "private": true,
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": {
+    "bindings": {
+      "ANTHROPIC_API_KEY": { "description": "Your Claude API key from the [Claude Console](https://platform.claude.com/settings/keys)." },
+      "PASSCODE": { "description": "Make up a passcode of 8 or more characters. You type it once on Carmela's page." }
+    }
+  }
+}
