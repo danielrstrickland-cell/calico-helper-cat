@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Music visualizer</title>
+<meta name="claude:search" content="A MilkDrop-style music visualizer. It moves to music in the room through the microphone, to a song file, or to a built-in beat. Browse, search and star hundreds of flowing presets. In a headset browser it wraps all the way around the viewer or floats in the real room. Also a Winamp visualizer, light show or VR music visualizer.">
+<script>if(location.protocol==="http:"&&/github\.io$/.test(location.hostname))location.protocol="https:"</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0713;--ink:#fff;--line:#4a3a5e;--hot:#ff5fa8}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Sora,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,.btn,input,select{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#1a1026;padding:4px 14px}
+button,.btn{cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+:focus-visible,.btn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.hot,[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#24061a;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;flex:1;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+h1{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(22px,5.4vw,32px);line-height:1.1;font-weight:700;text-shadow:0 1px 3px #000c,0 2px 16px #000b;max-width:86%;pointer-events:none}
+h1 small{display:block;font-size:15px;font-weight:600;line-height:1.35;margin-top:5px}
+body.quiet h1{opacity:0;transition:opacity .6s}
+#load{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+</style>
+<main id="stage"><canvas id="c" role="img" aria-label="Music visualizer"></canvas><h1>Music visualizer<small id="nm"></small></h1><div id="load">Mixing the colors…</div></main>
+<style>
+#panel{padding:12px 16px 14px;display:grid;gap:10px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;align-items:center}.row>*{flex:none}.row[hidden]{display:none}
+@media(min-width:760px){.row{justify-content:center}}
+#panel p{margin:0;font-size:13px;text-align:center}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#find{width:min(300px,64vw);font-size:16px}
+</style>
+<section id="panel" aria-label="Visualizer controls">
+<div class="row" id="xr" hidden></div>
+<div class="row"><button id="mic">Listen to the room</button><label class="btn" id="songb">Play a song<input id="song" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac"></label><button id="beat">Built-in beat</button></div>
+<div class="row"><button id="back">Back</button><button id="next">Next</button><button id="star" aria-pressed="false">Star</button><button id="auto" aria-pressed="true">Auto change</button><button id="calm" aria-pressed="true">Soften flashes</button></div>
+<div class="row"><input id="find" list="names" placeholder="Find a preset" aria-label="Find a preset" autocomplete="off"><datalist id="names"></datalist><button id="stars">Starred only</button></div>
+<p id="note" role="status">Pick a sound to start. This has moving, flashing patterns, so skip it if those can trigger seizures for you.</p>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurn.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/butterchurn@2.6.7/lib/butterchurnExtraImages.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/butterchurn-presets@2.4.7/lib/butterchurnPresets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/butterchurn-presets@2.4.7/lib/butterchurnPresetsExtra.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/butterchurn-presets@2.4.7/lib/butterchurnPresetsExtra2.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),T=window.THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),note=t=>$('note').textContent=t;
+const keep={get(k,d){try{return JSON.parse(localStorage.getItem('viz-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('viz-'+k,JSON.stringify(v))}catch(e){}}};
+const lib=n=>{const p=window[n];return p?p.default||p:null};
+
+function init(good){
+ /* ---------- presets ---------- */
+ const all={};for(const n of['butterchurnPresets','butterchurnPresetsExtra','butterchurnPresetsExtra2']){const p=lib(n);if(p)Object.assign(all,p.getPresets())}
+ const nice=n=>n.replace(/\.milk$/,'').replace(/^[\s_$]+/,'').replace(/_/g,' ').replace(/\s+/g,' ').trim(),names=good.filter(n=>all[n]),starred=new Set(keep.get('stars',[]).filter(n=>all[n]));
+ if(!names.length)throw Error('The presets did not load. Check the connection and reopen this page.');
+ $('names').append(...names.map(n=>{const o=document.createElement('option');o.value=nice(n);return o}));
+
+ /* ---------- sound: everything lands in `bus`, which the visualizer watches ---------- */
+ const ctx=new(window.AudioContext||window.webkitAudioContext)(),bus=ctx.createGain(),speakers=ctx.createGain(),an=ctx.createAnalyser();speakers.connect(ctx.destination);bus.connect(an);an.fftSize=1024;an.smoothingTimeConstant=.72;const freq=new Uint8Array(512),wave=new Float32Array(1024);
+ let source='',micNode=null,micStream=null,micGain=null,el=null,elNode=null,beatStop=null;
+ function silence(){if(micNode){micNode.disconnect();micStream.getTracks().forEach(t=>t.stop());micNode=null}if(el){el.pause()}if(beatStop){beatStop();beatStop=null}}
+ function mark(){for(const[i,s]of[['mic','mic'],['songb','song'],['beat','beat']])i==='songb'?$(i).classList.toggle('hot',source===s):$(i).setAttribute('aria-pressed',source===s);if(menu&&menu.visible)paintKeys()}
+ async function useMic(){await ctx.resume();try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});silence();micStream=s;micNode=ctx.createMediaStreamSource(s);micGain=ctx.createGain();micGain.gain.value=4;micNode.connect(micGain);micGain.connect(bus);source='mic';note('Listening. Play music near the '+(QUEST?'headset':'device')+'. The sound stays on this device.');mark();return true}catch(e){note(window.top!==window?'The microphone works at the github.io link, not in this preview.':'The microphone is off for this page. Allow it, then try again.');return false}}
+ async function useSong(f){await ctx.resume();silence();if(!el){el=new Audio();el.loop=true;elNode=ctx.createMediaElementSource(el);elNode.connect(bus);elNode.connect(speakers);el.onerror=()=>note('That file would not play. Try an MP3.')}if(f){if(el.src)URL.revokeObjectURL(el.src);el.src=URL.createObjectURL(f);el.title=f.name}try{await el.play();source='song';note('Playing '+el.title)}catch(e){note('That file would not play. Try an MP3.')}mark()}
+ async function useBeat(){await ctx.resume();silence();beatStop=beat();source='beat';note('Playing the built-in beat.');mark()}
+ async function pause(){silence();source='';note('Paused. Pick a sound to start again.');mark()}
+
+ /* a small original groove, scheduled a moment ahead */
+ function beat(){
+  const out=ctx.createGain(),comp=ctx.createDynamicsCompressor(),echo=ctx.createDelay(1),fb=ctx.createGain(),wet=ctx.createGain();out.gain.value=.8;out.connect(comp);comp.connect(bus);comp.connect(speakers);const S=60/116/4;echo.delayTime.value=S*3;fb.gain.value=.42;wet.gain.value=.4;echo.connect(fb);fb.connect(echo);echo.connect(wet);wet.connect(out);
+  const nz=ctx.createBuffer(1,ctx.sampleRate*.4,ctx.sampleRate);{const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const hz=n=>440*2**((n-69)/12),env=(g,t,a,p,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
+  const tone=(t,n,type,p,d,cut,to,a=.005)=>{const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=hz(n);f.type='lowpass';f.frequency.setValueAtTime(cut,t);f.frequency.exponentialRampToValueAtTime(Math.max(120,cut*.3),t+d);env(g,t,a,p,d);o.connect(f);f.connect(g);g.connect(to||out);o.start(t);o.stop(t+a+d+.05);return o};
+  const hit=(t,p,d,type,fr)=>{const s=ctx.createBufferSource(),g=ctx.createGain(),f=ctx.createBiquadFilter();s.buffer=nz;f.type=type;f.frequency.value=fr;env(g,t,.001,p,d);s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+d+.05)};
+  const kick=t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(44,t+.11);env(g,t,.002,1,.32);o.connect(g);g.connect(out);o.start(t);o.stop(t+.4)};
+  const CH=[[50,57,60,64,69],[46,53,57,62,65],[53,57,60,67,72],[48,55,62,64,67]],ARP=[0,2,4,3,1,4,2,3],BS=[1,0,0,1,0,0,1,0,0,0,1,0,1,0,0,1];let i=0,at=ctx.currentTime+.08;
+  const play=(k,t)=>{const bar=k>>4,s=k&15,c=CH[(bar>>1)&3],part=(bar>>3)&3;
+   if(s%4===0&&!(part===2&&bar%8<4))kick(t);if(s%8===4&&part>0)hit(t,.42,.17,'bandpass',1900);if(part>0||bar>3)hit(t,s%4===2?.2:.08,s%4===2?.09:.03,'highpass',8000);
+   if(BS[s])tone(t,c[0]-12+(s===12?12:0),'sawtooth',.34,S*1.9,part===3?900:480);
+   if(s===0&&!(bar&1))for(const n of c.slice(1)){for(const dt of[-7,6]){const o=tone(t,n,'sawtooth',.045,S*31,part===2?2600:1300,out,.5);o.detune.value=dt}}
+   if(part!==0||bar>5)if(s%2===0||part===3)tone(t,c[ARP[(s>>1)&7]]+12+(part===3&&s%4===1?12:0),'square',.055,.16,2400,echo);if(part===2&&s%2===0)tone(t,c[ARP[(s+bar)&7]]+24,'triangle',.08,.3,5000,echo)};
+  const id=setInterval(()=>{if(at<ctx.currentTime-.3)at=ctx.currentTime+.05;while(at<ctx.currentTime+.25){play(i++,at);at+=S}},60);
+  return()=>{clearInterval(id);out.gain.setTargetAtTime(0,ctx.currentTime,.05);setTimeout(()=>comp.disconnect(),700)}}
+
+ /* ---------- the MilkDrop engine draws into its own canvas ---------- */
+ const QUEST=/OculusBrowser|Quest/i.test(navigator.userAgent),pic=document.createElement('canvas'),BC=lib('butterchurn');let pw=pic.width=1024,ph=pic.height=1024;
+ const viz=BC.createVisualizer(ctx,pic,{width:pw,height:ph,pixelRatio:1,textureRatio:1});viz.connectAudio(bus);{const x=lib('butterchurnExtraImages');if(x)viz.loadExtraImages(x.getImages())}
+ let cur='',trail=[],timer=0,auto=keep.get('auto',true),calm=keep.get('calm',true),onlyStars=false;
+ function show(n,blend=2.4){if(!all[n])return;try{viz.loadPreset(all[n],blend)}catch(e){console.error(n,e);return hop()}cur=n;timer=0;$('nm').textContent=nice(n);$('star').setAttribute('aria-pressed',starred.has(n));$('star').textContent=starred.has(n)?'Starred':'Star';wake();if(menu&&menu.visible)paintKeys()}
+ const hop=()=>{const pool=onlyStars&&starred.size?[...starred]:names;let n=pool[Math.floor(Math.random()*pool.length)];if(n===cur&&pool.length>1)n=pool[(pool.indexOf(n)+1)%pool.length];if(cur)trail.push(cur);trail=trail.slice(-60);show(n)},back=()=>{const n=trail.pop();if(n)show(n,1.2)};
+ const star=()=>{starred.has(cur)?starred.delete(cur):starred.add(cur);keep.set('stars',[...starred]);$('star').setAttribute('aria-pressed',starred.has(cur));$('star').textContent=starred.has(cur)?'Starred':'Star'};
+ const setAuto=v=>{auto=v;timer=0;keep.set('auto',v);$('auto').setAttribute('aria-pressed',v)},setCalm=v=>{calm=v;keep.set('calm',v);$('calm').setAttribute('aria-pressed',v)};
+ let idle=0;const wake=()=>{document.body.classList.remove('quiet');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('quiet'),5000)};
+
+ /* ---------- three.js puts that picture on the screen, around the viewer, or in the room ---------- */
+ const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.xr.enabled=true;R.setPixelRatio(Math.min(devicePixelRatio||1,2));const S=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.05,200),rig=new T.Group();rig.add(cam);S.add(rig);
+ const tex=new T.CanvasTexture(pic);tex.generateMipmaps=false;tex.minFilter=tex.magFilter=T.LinearFilter;
+ const full='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',quad=new T.PlaneGeometry(2,2),mk=()=>new T.WebGLRenderTarget(pw,ph,{depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});let A=mk(),B=mk();
+ /* flash guard: when the whole picture jumps in brightness, ease into it instead of snapping */
+ const guard=new T.ShaderMaterial({uniforms:{now:{value:tex},was:{value:null},on:{value:1},dt:{value:1/60}},depthTest:false,depthWrite:false,
+  vertexShader:`uniform sampler2D now,was;uniform float on,dt;varying vec2 u;varying float a;void main(){u=uv;float n=0.,w=0.;vec3 L=vec3(.3,.59,.11);for(int i=0;i<6;i++)for(int j=0;j<6;j++){vec2 p=(vec2(float(i),float(j))+.5)/6.;n+=dot(texture2D(now,p).rgb,L);w+=dot(texture2D(was,p).rgb,L);}float d=abs(n-w)/36.;a=on>.5?clamp(dt*.55/max(d,.0001),dt*.9,1.):1.;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:'uniform sampler2D now,was;uniform float on;varying vec2 u;varying float a;void main(){vec3 n=texture2D(now,u).rgb,w=texture2D(was,u).rgb,c=mix(w,n,a);if(on>.5&&a<.999)c=floor(c*255.+(n.r+n.g+n.b>w.r+w.g+w.b?.75:.25))/255.;gl_FragColor=vec4(c,1.);}'});
+ const gs=new T.Scene(),gc=new T.Camera();{const m=new T.Mesh(quad,guard);m.frustumCulled=false;gs.add(m)}
+ const flat=new T.Mesh(quad,new T.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:full,fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);}'}));flat.frustumCulled=false;S.add(flat);
+ /* the dome: the picture's center sits straight ahead, its edges sweep past the ears and mirror behind */
+ const dome=new T.Mesh(new T.SphereGeometry(60,64,40),new T.ShaderMaterial({uniforms:{t:{value:null},see:{value:0},px:{value:1/1024}},side:T.BackSide,transparent:true,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D t;uniform float see,px;varying vec3 d;void main(){vec3 n=normalize(d);float h=acos(clamp(-n.z,-1.,1.)),r=pow(h/1.75,.88);vec2 q=.5+.5*r*n.xy/max(length(n.xy),1e-4);q=1.-abs(mod(q,2.)-1.);vec3 c=texture2D(t,q).rgb*.4+(texture2D(t,q+vec2(px,px)).rgb+texture2D(t,q-vec2(px,px)).rgb+texture2D(t,q+vec2(px,-px)).rgb+texture2D(t,q-vec2(px,-px)).rgb)*.15;c*=1.-.75*smoothstep(2.35,3.1,h);float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,see>.5?clamp(m*1.25-.06,0.,.92):1.);}'}));dome.renderOrder=-10;dome.visible=false;S.add(dome);
+ const portal=new T.Mesh(new T.CircleGeometry(1.35,96),new T.ShaderMaterial({uniforms:{t:{value:null}},transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec2 u;void main(){u=uv;vec3 p=position;p.z+=dot(p.xy,p.xy)*.16;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 u;void main(){float r=length(u-.5)*2.;vec3 c=texture2D(t,(u-.5)*.86+.5).rgb;float m=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c,smoothstep(1.,.72,r)*clamp(m*2.4+.12,0.,1.));}'}));portal.visible=false;S.add(portal);
+ /* a ring of bars on the floor, and drifting sparks for depth */
+ const NB=180,bars=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({transparent:true,opacity:.8}),NB),bm=new T.Object3D(),bh=new Float32Array(NB),bc=new T.Color();bars.frustumCulled=false;bars.visible=false;S.add(bars);for(let i=0;i<NB;i++)bars.setColorAt(i,bc.setHSL(i/NB,.9,.6));
+ const NP=1100,pp=new Float32Array(NP*3),ps=new Float32Array(NP);for(let i=0;i<NP;i++){const a=Math.random()*6.283,r=1.6+Math.random()*9;pp.set([Math.cos(a)*r,Math.random()*5-.2,Math.sin(a)*r],i*3);ps[i]=Math.random()}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(pp,3));sg.setAttribute('s',new T.BufferAttribute(ps,1));const sparks=new T.Points(sg,new T.ShaderMaterial({uniforms:{time:{value:0},bass:{value:0},hue:{value:V(1,.4,.8)}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'attribute float s;uniform float time,bass;varying float a;void main(){vec3 p=position;float k=time*(.05+.1*s);p.xz=mat2(cos(k),-sin(k),sin(k),cos(k))*p.xz;p.y=mod(p.y+time*(.05+.12*s),5.)-.1;p.xz*=1.+bass*.12*s;vec4 q=modelViewMatrix*vec4(p,1.);a=(.25+.75*bass)*(.4+.6*s);gl_PointSize=clamp((10.+22.*bass*s)/-q.z,1.,16.);gl_Position=projectionMatrix*q;}',fragmentShader:'uniform vec3 hue;varying float a;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(hue,a*smoothstep(.5,.05,r));}'}));sparks.frustumCulled=false;sparks.visible=false;S.add(sparks);
+
+ /* ---------- headset menu ---------- */
+ let xr=null,ar=false,wrap=true,extra=true,wait=0,hide=0;const menu=new T.Group(),keys=[],ray=new T.Raycaster();menu.visible=false;rig.add(menu);
+ const key=(w,x,y,txt,fn,on)=>{const c=document.createElement('canvas');c.width=w*900;c.height=90;const t=new T.CanvasTexture(c),o=new T.Mesh(new T.PlaneGeometry(w,.1),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false}));o.frustumCulled=false;o.renderOrder=99;o.position.set(x,y,0);o.fn=fn;o.paint=()=>{const g=c.getContext('2d'),s=typeof txt==='function'?txt():txt;g.clearRect(0,0,c.width,90);g.fillStyle=on&&on()?'#ff5fa8':fn?'#f6effc':'#1a1026';g.beginPath();const r=18,W=c.width-6;g.moveTo(3+r,3);g.arcTo(3+W,3,3+W,87,r);g.arcTo(3+W,87,3,87,r);g.arcTo(3,87,3,3,r);g.arcTo(3,3,3+W,3,r);g.fill();g.fillStyle=fn?'#24061a':'#f6effc';g.font='600 38px Sora,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(s,c.width/2,47,c.width-28);t.needsUpdate=true};keys.push(o);menu.add(o)};
+ const paintKeys=()=>keys.forEach(k=>k.paint());
+ function buildMenu(){while(keys.length){const k=keys.pop();menu.remove(k);k.material.map.dispose();k.material.dispose()}
+  key(1.16,0,.13,()=>nice(cur).slice(0,64));const P=[-.44,-.147,.147,.44];
+  [['Back',back],['Next',hop],['Star',star,()=>starred.has(cur)],['Auto',()=>setAuto(!auto),()=>auto]].forEach(([l,f,o],i)=>key(.28,P[i],.015,l,f,o));
+  [['Soften',()=>setCalm(!calm),()=>calm],['Sparks',()=>{extra=!extra},()=>extra],...(ar?[['Fill room',()=>{wrap=!wrap},()=>wrap]]:[['Recenter',()=>place()]]),['Hide',()=>{menu.visible=false}]].forEach(([l,f,o],i)=>key(.28,P[i],-.1,l,f,o));
+  key(.375,-.392,-.215,'Room sound',useMic,()=>source==='mic');key(.375,0,-.215,'Built-in beat',useBeat,()=>source==='beat');key(.375,.392,-.215,()=>el&&el.src?'My song':'Pause',()=>el&&el.src&&source!=='song'?useSong():pause(),()=>source==='song');paintKeys()}
+ function dock(){const d=V(0,0,-1).applyQuaternion(cam.quaternion),a=Math.atan2(-d.x,-d.z);menu.position.set(cam.position.x-Math.sin(a),cam.position.y-.36,cam.position.z-Math.cos(a));menu.rotation.set(-.38,a,0,'YXZ');menu.visible=true;hide=10;paintKeys()}
+ function place(){const d=V(0,0,-1).applyQuaternion(cam.quaternion),a=Math.atan2(-d.x,-d.z),p=cam.position;dome.rotation.y=a;dome.position.copy(p);portal.position.set(p.x-Math.sin(a)*2.6,Math.max(1.35,p.y),p.z-Math.cos(a)*2.6);portal.rotation.y=a;bars.position.set(p.x,0,p.z);sparks.position.set(p.x,0,p.z);dock()}
+ [0,1].forEach(i=>{const c=R.xr.getController(i),l=new T.Line(new T.BufferGeometry().setFromPoints([V(),V(0,0,-1.6)]),new T.LineBasicMaterial({color:0xffb3d6,transparent:true,opacity:.7}));c.add(l,new T.Mesh(new T.SphereGeometry(.01,10,8),new T.MeshBasicMaterial({color:0xff5fa8})));c.traverse(o=>o.frustumCulled=false);c.ln=l;rig.add(c);(R.pads=R.pads||[]).push(c);c.addEventListener('squeezestart',dock);
+  c.addEventListener('select',()=>{if(!menu.visible)return dock();ray.set(V().setFromMatrixPosition(c.matrixWorld),V(0,0,-1).transformDirection(c.matrixWorld));const h=ray.intersectObjects(keys)[0];if(h&&h.object.fn){hide=10;h.object.fn();if(menu.visible)paintKeys()}else if(!h)menu.visible=false})});
+ function sizePic(w,h){if(w===pw&&h===ph)return;pw=pic.width=w;ph=pic.height=h;viz.setRendererSize(w,h,{pixelRatio:1,textureRatio:1});tex.dispose();A.dispose();B.dispose();A=mk();B=mk();dome.material.uniforms.px.value=.6/w}
+ const fit=()=>{if(xr)return;const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;R.setSize(r.width,r.height,false);const k=Math.min(1280/Math.max(r.width,r.height),Math.min(devicePixelRatio||1,1.5));sizePic(Math.max(64,Math.round(r.width*k)),Math.max(64,Math.round(r.height*k)))};fit();const ro=new ResizeObserver(fit);ro.observe($('stage'));
+ async function enter(mode){let asked=false;try{ctx.resume();if(!source){let p='prompt';try{p=(await navigator.permissions.query({name:'microphone'})).state}catch(e){}asked=p==='prompt';if(p==='denied'||!await useMic())await useBeat()}
+  const ss=await navigator.xr.requestSession(mode,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});ar=mode==='immersive-ar';wrap=true;ss.addEventListener('end',()=>{xr=null;menu.visible=dome.visible=portal.visible=bars.visible=sparks.visible=false;flat.visible=true;setTimeout(fit,60)});
+  xr=ss;wait=4;slow=11;sizePic(1280,1280);flat.visible=false;R.setClearColor(0,ar?0:1);buildMenu();await R.xr.setSession(ss);try{ss.renderState.baseLayer.fixedFoveation=.2}catch(e){}}catch(e){console.error(e);note(asked?'All set. Press the button one more time.':'The headset view could not start: '+e.message)}}
+ (async()=>{for(const[m,l]of[['immersive-vr','Surround me'],['immersive-ar','Put it in my room']]){let ok=false;try{ok=await navigator.xr.isSessionSupported(m)}catch(e){}if(ok||QUEST&&navigator.xr&&window.top===window){$('xr').hidden=false;const b=document.createElement('button');b.className='hot';b.textContent=l;b.onclick=()=>enter(m);$('xr').append(b)}}})();
+
+ /* ---------- every frame ---------- */
+ let time=0,bass=0,rmsAvg=.1,odd=0,slow=16,last=performance.now(),every=1,fails=0;const tint=V(1,.4,.8);
+ function listen(dt){an.getByteFrequencyData(freq);let b=0;for(let i=1;i<7;i++)b+=freq[i];b/=6*255;bass=Math.max(b*b,bass-dt*2.2);if(source==='mic'&&micGain){an.getFloatTimeDomainData(wave);let s=0;for(const v of wave)s+=v*v;s=Math.sqrt(s/wave.length);rmsAvg=lerp(rmsAvg,s,s>rmsAvg?.05:.006);micGain.gain.value=clamp(micGain.gain.value*(rmsAvg>.16?.985:rmsAvg<.09&&s>.0006*micGain.gain.value?1.01:1),1,60)}}
+ function frame(dt){time+=dt;timer+=dt;listen(dt);if(auto&&timer>28)hop();
+  if(++odd%every===0){try{viz.render();fails=0}catch(e){if(++fails>3){console.error(cur,e);fails=0;hop()}}tex.needsUpdate=true;guard.uniforms.was.value=A.texture;guard.uniforms.on.value=calm?1:0;guard.uniforms.dt.value=Math.min(.05,dt*every);const e=R.xr.enabled;R.xr.enabled=false;R.setRenderTarget(B);R.render(gs,gc);R.setRenderTarget(null);R.xr.enabled=e;[A,B]=[B,A]}
+  for(const m of[flat,dome,portal])m.material.uniforms.t.value=A.texture;
+  if(xr){if(wait&&R.xr.isPresenting&&!--wait)place();const on=!wait;dome.visible=on&&(!ar||wrap);dome.material.uniforms.see.value=ar?1:0;dome.position.copy(cam.position);portal.visible=on&&ar&&!wrap;bars.visible=sparks.visible=on&&extra;R.pads.forEach(c=>c.children.forEach(o=>o.visible=menu.visible));
+   if(menu.visible&&(hide-=dt)<0)menu.visible=false;const hue=(time*.02)%1;bc.setHSL(hue,.85,.68);tint.set(bc.r,bc.g,bc.b);sparks.material.uniforms.hue.value.copy(tint);sparks.material.uniforms.time.value=time;sparks.material.uniforms.bass.value=calm?bass*.6:bass;
+   if(bars.visible){for(let i=0;i<NB;i++){const m=i<NB/2?i:NB-1-i,v=freq[Math.floor(2+Math.pow(m/(NB/2),1.7)*200)]/255;bh[i]=Math.max(v*v,bh[i]-dt*1.6);const a=i/NB*6.2832+Math.PI,h=.015+bh[i]*.75;bm.position.set(Math.sin(a)*4.2,h/2,Math.cos(a)*4.2);bm.rotation.y=a;bm.scale.set(.035,h,.035);bm.updateMatrix();bars.setMatrixAt(i,bm.matrix);bars.setColorAt(i,bc.setHSL((hue+m/NB*.35)%1,.8,.5+bh[i]*.3))}bars.instanceMatrix.needsUpdate=true;bars.instanceColor.needsUpdate=true}}
+  R.render(S,cam)}
+ window.__v={names,all,show,hop,frame,enter,useBeat,keys,menu,dock,viz,guard,get cur(){return cur},get bass(){return bass},get size(){return[pw,every]},stop:()=>R.setAnimationLoop(null),setCalm};
+ $('mic').onclick=()=>source==='mic'?pause():useMic();$('beat').onclick=()=>source==='beat'?pause():useBeat();$('song').onchange=e=>e.target.files[0]&&useSong(e.target.files[0]);$('next').onclick=hop;$('back').onclick=back;$('star').onclick=star;$('auto').onclick=()=>setAuto(!auto);$('calm').onclick=()=>setCalm(!calm);
+ $('stars').onclick=()=>{if(!onlyStars&&!starred.size)return note('Star a few presets first.');onlyStars=!onlyStars;$('stars').setAttribute('aria-pressed',onlyStars);if(onlyStars)hop()};
+ $('find').onchange=()=>{const q=$('find').value.trim().toLowerCase();if(!q)return;const n=names.find(n=>nice(n).toLowerCase()===q)||names.find(n=>nice(n).toLowerCase().includes(q));if(n){trail.push(cur);show(n);$('find').value=''}else note('No preset matches that.')};
+ $('stage').onclick=()=>{wake();hop()};addEventListener('keydown',e=>{if(/INPUT|BUTTON/.test(e.target.tagName))return;if(e.key==='ArrowRight'||e.key===' ')hop();if(e.key==='ArrowLeft')back()});
+ setAuto(auto);setCalm(calm);hop();$('load').remove();
+ R.setAnimationLoop(now=>{const ms=Math.max(0,now-last);last=now;slow=lerp(slow,Math.min(200,ms),.04);
+  if(xr&&R.xr.isPresenting&&!wait&&slow>15.5){slow=11;if(every===1)every=2;else if(pw>1024)sizePic(1024,1024);else if(pw>768)sizePic(768,768)}else if(!xr&&slow>40&&every===1){every=2;slow=16}
+  frame(Math.min(.05,ms/1000))})}
+
+(async()=>{try{if(!T||!lib('butterchurn'))throw Error('The visualizer did not load. Check the connection and reopen this page.');const good=await fetch('presets.json').then(r=>r.json());init(good)}catch(e){console.error(e);const l=$('load');if(l)l.textContent=/reopen/.test(e.message)?e.message:'This device could not start the visualizer. Try another browser or device.'}})();
+}
+</script></body></html>

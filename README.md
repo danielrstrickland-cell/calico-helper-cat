@@ -30,6 +30,14 @@ With the brain on, the words you said (as text) go to that server and to Claude.
 
 Added kits are saved in that browser only and are not uploaded. `Rigger 01` is an original design.
 
+## Music visualizer
+
+`visualizer/` is a MilkDrop-style light show with 335 presets. It follows music in the room through the microphone, a song file, or a built-in beat.
+
+- **Surround me**: the visuals wrap around you.
+- **Put it in my room**: they float over your real room, everywhere or as one orb (**Fill room**).
+- Pull the trigger for the menu. **Soften flashes** is on by default. It reduces flashing but does not make this safe for people with photosensitive epilepsy.
+
 ## Files
 
 | File | What it does |
@@ -40,9 +48,10 @@ Added kits are saved in that browser only and are not uploaded. `Rigger 01` is a
 | `ears/`, `phonemes.json` | Data for those models |
 | `brain/` | Small server that asks Claude |
 | `tracker.js` | Finds a cat in a camera frame, off the main thread |
+| `visualizer/` | The visualizer and its preset list |
 | `hangar/index.html` | The hangar and the kit viewer |
 | `yolox_nano.onnx` | The detection model |
 
 ## Credits
 
-[three.js](https://threejs.org) r128 (MIT), [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.20.1 (MIT), [Piper](https://github.com/rhasspy/piper) voice trained on LibriTTS-R (CC BY 4.0), [phonemizer.js](https://github.com/xenova/phonemizer.js) with eSpeak NG, [Moonshine Tiny](https://github.com/moonshine-ai/moonshine) (MIT), [YOLOX-Nano](https://github.com/Megvii-BaseDetection/YOLOX) (Apache-2.0).
+[three.js](https://threejs.org) r128 (MIT), [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.20.1 (MIT), [Piper](https://github.com/rhasspy/piper) voice trained on LibriTTS-R (CC BY 4.0), [phonemizer.js](https://github.com/xenova/phonemizer.js) with eSpeak NG, [Moonshine Tiny](https://github.com/moonshine-ai/moonshine) (MIT), [Butterchurn](https://github.com/jberg/butterchurn) and its MilkDrop presets (MIT, presets by their named authors), [YOLOX-Nano](https://github.com/Megvii-BaseDetection/YOLOX) (Apache-2.0).
